@@ -1,0 +1,87 @@
+<main style="max-width: 820px; margin: 2rem auto; font-family: system-ui, sans-serif; padding: 0 1rem; color: #1e293b;">
+      <header style="margin-bottom: 1.5rem;">
+        <h1 style="margin: 0 0 0.25rem 0;">Dev Notes RAG Assistant</h1>
+        <p style="margin: 0; color: #64748b;">Upload Markdown notes (.md / .txt, max 512 KB) and query them with grounded citations.</p>
+      </header>
+
+      <!-- Section 1: Ingest Markdown -->
+      <section style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; background: #fff;">
+        <h2 style="margin-top: 0; font-size: 1.1rem;">1. Upload Note to Knowledge Base</h2>
+
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+          <input type="file" accept=".md,.txt" (change)="onFileSelected($event)" />
+          <button
+            (click)="uploadFile()"
+            [disabled]="!selectedFile() || isUploading()"
+            style="padding: 0.5rem 1rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer;">
+            {{ isUploading() ? 'Chunking & Embedding...' : 'Upload to Qdrant' }}
+          </button>
+        </div>
+
+        @if (uploadError()) {
+          <div style="margin-top: 0.75rem; padding: 0.75rem; background: #fef2f2; color: #b91c1c; border-radius: 6px; font-size: 0.9rem;">
+            {{ uploadError() }}
+          </div>
+        }
+
+        @if (ingestResult(); as res) {
+          <div style="margin-top: 0.75rem; padding: 0.75rem; background: #f0fdf4; color: #166534; border-radius: 6px; font-size: 0.9rem;">
+            <strong>{{ res.message }}</strong> — Stored <strong>{{ res.totalChunksStored }}</strong> chunks from
+            <code>{{ res.fileName }}</code>.
+          </div>
+        }
+      </section>
+
+      <!-- Section 2: Ask & Inspect Retrieval -->
+      <section style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.25rem; background: #fff;">
+        <h2 style="margin-top: 0; font-size: 1.1rem;">2. Ask Your Notes</h2>
+
+        <div style="display: flex; gap: 0.5rem;">
+          <input
+            type="text"
+            [(ngModel)]="questionText"
+            (keyup.enter)="submitQuestion()"
+            placeholder="e.g., What is a captive dependency in ASP.NET Core?"
+            style="flex: 1; padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;" />
+          <button
+            (click)="submitQuestion()"
+            [disabled]="!questionText.trim() || isAsking()"
+            style="padding: 0.65rem 1.25rem; background: #0f172a; color: #fff; border: none; border-radius: 6px; cursor: pointer;">
+            {{ isAsking() ? 'Searching...' : 'Ask' }}
+          </button>
+        </div>
+
+        @if (askError()) {
+          <div style="margin-top: 1rem; padding: 0.75rem; background: #fef2f2; color: #b91c1c; border-radius: 6px; font-size: 0.9rem;">
+            {{ askError() }}
+          </div>
+        }
+
+        @if (askResult(); as result) {
+          <div style="margin-top: 1.5rem;">
+            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Grounded Answer</h3>
+            <div style="padding: 1rem; background: #f8fafc; border-left: 4px solid #2563eb; border-radius: 4px; white-space: pre-wrap; line-height: 1.55;">{{ result.answer }}</div>
+
+            <h3 style="font-size: 1rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">
+              Retrieved Chunks ({{ result.sources.length }})
+            </h3>
+
+            @for (src of result.sources; track $index) {
+              <details style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem;">
+                <summary style="cursor: pointer; font-weight: 600; font-size: 0.92rem;">
+                  {{ src.fileName }} — Chunk #{{ src.chunkIndex }}
+                  <span style="color: #16a34a; margin-left: 0.5rem;">
+                    (Score: {{ src.similarityScore | number:'1.2-4' }})
+                  </span>
+                </summary>
+                <pre style="margin-top: 0.75rem; white-space: pre-wrap; font-size: 0.85rem; background: #f1f5f9; padding: 0.75rem; border-radius: 4px; overflow-x: auto;">{{ src.snippet }}</pre>
+              </details>
+            } @empty {
+              <p style="color: #64748b; font-size: 0.9rem;">
+                No chunks exceeded the similarity threshold, so the model refused to guess.
+              </p>
+            }
+          </div>
+        }
+      </section>
+    </main>
