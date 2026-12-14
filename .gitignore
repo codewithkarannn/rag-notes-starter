@@ -1,0 +1,20 @@
+# .NET build & IDE artifacts
+bin/
+obj/
+.vs/
+.idea/
+*.user
+
+# Angular build & dependencies
+node_modules/
+dist/
+.angular/
+
+# Local Docker database volumes
+postgres_data/
+qdrant_storage/
+
+# Secrets & local overrides
+.env
+appsettings.Development.json
+.DS_Store
